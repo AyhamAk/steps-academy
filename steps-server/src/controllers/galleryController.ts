@@ -518,7 +518,15 @@ export async function myGallery(req: Request, res: Response) {
     }
   }
 
-  res.json({ groups: [...groups.values()] });
+  // Video-only albums have no still to build a group from: list them with an
+  // empty photo strip so they still open.
+  const videoEvents = await PhotoModel.eventsWithTaggedVideos(studentIds, limit);
+  for (const event of videoEvents) {
+    if (!groups.has(event.id)) groups.set(event.id, { event: serializeEvent(event), photos: [] });
+  }
+
+  const sorted = [...groups.values()].sort((a, b) => (a.event.date < b.event.date ? 1 : -1));
+  res.json({ groups: sorted });
 }
 
 export async function myEventGallery(req: Request, res: Response) {

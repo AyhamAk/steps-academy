@@ -136,6 +136,22 @@ export const PhotoModel = {
   },
 
   /**
+   * Events where these students are tagged in a video, newest first. The
+   * album list is built from stills, so an album holding only videos would
+   * otherwise never show up for its families.
+   */
+  async eventsWithTaggedVideos(studentIds: string[], limit: number) {
+    if (studentIds.length === 0) return [];
+    return prisma.event.findMany({
+      where: {
+        photos: { some: { mediaType: "video", tags: { some: { studentId: { in: studentIds } } } } },
+      },
+      orderBy: { date: "desc" },
+      take: limit,
+    });
+  },
+
+  /**
    * The children tagged in photos added to an event since a given moment.
    *
    * Drives the second and later rounds of album notifications: an admin who

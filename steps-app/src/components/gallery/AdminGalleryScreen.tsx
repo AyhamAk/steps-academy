@@ -195,6 +195,8 @@ export function AdminGalleryScreen() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images", "videos"],
       allowsMultipleSelection: true,
+      // Explicit: the implicit "unlimited" resolves to a small device-specific cap on some Androids.
+      selectionLimit: 100,
       quality: 0.8,
       videoMaxDuration: MAX_VIDEO_SECONDS,
       // iOS re-encodes picked videos to this size: much smaller uploads.
