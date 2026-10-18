@@ -199,9 +199,9 @@ export function AdminGalleryScreen() {
       selectionLimit: 100,
       quality: 0.8,
       videoMaxDuration: MAX_VIDEO_SECONDS,
-      // iOS re-encodes picked videos to this size: much smaller uploads.
-      videoQuality: ImagePicker.UIImagePickerControllerQualityType.Medium,
-      videoExportPreset: ImagePicker.VideoExportPreset.H264_1280x720,
+      // No re-encode here: iOS would transcode every selected video before the
+      // picker returns, which hangs the screen when several are chosen.
+      videoExportPreset: ImagePicker.VideoExportPreset.Passthrough,
     });
     if (result.canceled || result.assets.length === 0) return;
 
