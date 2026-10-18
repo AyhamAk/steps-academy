@@ -80,6 +80,8 @@ export type EventSummary = {
 export type GalleryGroup = {
   event: EventSummary;
   photos: Photo[];
+  /** Only sent to apps that ask for media=all; kept apart so stills stay stills. */
+  videos?: Photo[];
 };
 
 export function resolvePhotoUrl(url: string): string {
@@ -331,7 +333,9 @@ export async function setGalleryQuote(quote: string | null) {
 }
 
 export async function myGallery() {
-  const { data } = await api.get<{ groups: GalleryGroup[] }>("/api/gallery/me");
+  const { data } = await api.get<{ groups: GalleryGroup[] }>("/api/gallery/me", {
+    params: { media: "all" },
+  });
   return data.groups;
 }
 

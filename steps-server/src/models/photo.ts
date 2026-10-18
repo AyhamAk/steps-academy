@@ -136,17 +136,19 @@ export const PhotoModel = {
   },
 
   /**
-   * Events where these students are tagged in a video, newest first. The
-   * album list is built from stills, so an album holding only videos would
-   * otherwise never show up for its families.
+   * Videos these students are tagged in, with their events. The album list is
+   * built from stills, so this is what lets an album holding only videos show
+   * up for its families, and lets album cards preview videos.
    */
-  async eventsWithTaggedVideos(studentIds: string[], limit: number) {
+  async videosForStudents(studentIds: string[], limit: number) {
     if (studentIds.length === 0) return [];
-    return prisma.event.findMany({
-      where: {
-        photos: { some: { mediaType: "video", tags: { some: { studentId: { in: studentIds } } } } },
+    return prisma.photo.findMany({
+      where: { mediaType: "video", tags: { some: { studentId: { in: studentIds } } } },
+      include: {
+        event: true,
+        tags: { include: { student: { select: { id: true, name: true } } } },
       },
-      orderBy: { date: "desc" },
+      orderBy: [{ event: { date: "desc" } }, { uploadedAt: "asc" }],
       take: limit,
     });
   },

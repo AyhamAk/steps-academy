@@ -507,7 +507,10 @@ export async function myGallery(req: Request, res: Response) {
   // previously this walked every event and pulled up to 1000 photos each.
   const photos = await PhotoModel.listForStudents(studentIds, Math.min(limit * 4, 200));
 
-  const groups = new Map<string, { event: ReturnType<typeof serializeEvent>; photos: unknown[] }>();
+  const groups = new Map<
+    string,
+    { event: ReturnType<typeof serializeEvent>; photos: unknown[]; videos?: unknown[] }
+  >();
   for (const photo of photos) {
     const existing = groups.get(photo.eventId);
     const serialized = await serializePhotoWithTags(photo, photo.tags);
@@ -520,9 +523,19 @@ export async function myGallery(req: Request, res: Response) {
 
   // Video-only albums have no still to build a group from: list them with an
   // empty photo strip so they still open.
-  const videoEvents = await PhotoModel.eventsWithTaggedVideos(studentIds, limit);
-  for (const event of videoEvents) {
-    if (!groups.has(event.id)) groups.set(event.id, { event: serializeEvent(event), photos: [] });
+  // Newer apps (media=all) also get the videos themselves, in a separate
+  // `videos` list so apps that only know stills never see a video as a photo.
+  const withVideos = mediaFilter(req) === "all";
+  const videos = await PhotoModel.videosForStudents(studentIds, Math.min(limit * 4, 200));
+  for (const video of videos) {
+    let group = groups.get(video.eventId);
+    if (!group) {
+      group = { event: serializeEvent(video.event), photos: [] };
+      groups.set(video.eventId, group);
+    }
+    if (withVideos) {
+      (group.videos ??= []).push(await serializePhotoWithTags(video, video.tags));
+    }
   }
 
   const sorted = [...groups.values()].sort((a, b) => (a.event.date < b.event.date ? 1 : -1));

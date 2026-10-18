@@ -49,9 +49,18 @@ function PreviewTile({
   return (
     <Touchable onPress={onPress} style={styles.previewTile}>
       <Image
-        source={{ uri: resolvePhotoUrl(photo.url) }}
+        source={{
+          uri: resolvePhotoUrl(
+            photo.type === "video" ? (photo.thumbnailUrl ?? photo.url) : photo.url,
+          ),
+        }}
         style={styles.previewImage}
       />
+      {photo.type === "video" ? (
+        <View style={styles.playBadge}>
+          <Text style={styles.playBadgeIcon}>▶</Text>
+        </View>
+      ) : null}
       {tagged ? <ChildTag /> : null}
     </Touchable>
   );
@@ -168,12 +177,14 @@ export function PillarPhotoGallery({ section }: { section: PhotoSection }) {
           </Text>
 
           {month.albums.map((group) => {
-            const total = group.photos.length;
+            // Stills first, so a photo's index in the viewer is unchanged.
+            const tiles = [...group.photos, ...(group.videos ?? [])];
+            const total = tiles.length;
             // Four tiles, always. Beyond four the last one becomes a count, so
             // the strip never reflows between albums.
             const overflow =
               total > PREVIEW_SLOTS ? total - (PREVIEW_SLOTS - 1) : 0;
-            const shown = group.photos.slice(
+            const shown = tiles.slice(
               0,
               overflow > 0 ? PREVIEW_SLOTS - 1 : PREVIEW_SLOTS,
             );
@@ -241,11 +252,13 @@ export function PillarPhotoGallery({ section }: { section: PhotoSection }) {
                         photo={photo}
                         tagged={isPhotoTaggedWithAny(photo, childIds)}
                         onPress={() =>
-                          setViewer({
-                            photos: group.photos,
-                            index,
-                            albumId: group.event.id,
-                          })
+                          photo.type === "video"
+                            ? router.push(`/gallery/${group.event.id}`)
+                            : setViewer({
+                                photos: group.photos,
+                                index,
+                                albumId: group.event.id,
+                              })
                         }
                       />
                     ))}
@@ -286,6 +299,23 @@ export function PillarPhotoGallery({ section }: { section: PhotoSection }) {
 }
 
 const styles = StyleSheet.create({
+  playBadge: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  playBadgeIcon: {
+    fontSize: 14,
+    color: Colors.primary,
+    backgroundColor: Colors.background,
+    opacity: 0.94,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    textAlign: "center",
+    lineHeight: 28,
+    overflow: "hidden",
+  },
   rowReverse: { flexDirection: "row-reverse" },
   refreshButton: { marginTop: 16 },
 
