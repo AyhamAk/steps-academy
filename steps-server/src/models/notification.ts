@@ -43,7 +43,13 @@ export const NotificationModel = {
   },
 
   async listByUser(userId: string): Promise<Notification[]> {
-    return prisma.notification.findMany({ where: { userId }, orderBy: { createdAt: "desc" } });
+    // Capped: the app polls this every 30s, and an unbounded list was most of
+    // the Supabase egress (6 GB in one month). The unread count is separate.
+    return prisma.notification.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+    });
   },
 
   async unreadCount(userId: string): Promise<number> {
